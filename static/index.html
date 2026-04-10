@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>InspireWorks SMS</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;
+    --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
+    --blue:#3b82f6;--text:#e2e8f0;--muted:#64748b;--accent:#6366f1;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh}
+
+  header{background:var(--card);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;font-weight:600}
+  .badge{background:var(--accent);color:#fff;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+
+  .layout{display:grid;grid-template-columns:400px 1fr;height:calc(100vh - 57px)}
+
+  /* Left */
+  .left{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+
+  .send-panel{padding:20px;border-bottom:1px solid var(--border)}
+  .send-panel h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+  .form-group{margin-bottom:12px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:14px;outline:none;transition:border-color .2s;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:60px}
+  .btn{width:100%;padding:10px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#4f46e5}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .err{margin-top:8px;font-size:12px;color:var(--red);display:none}
+  .ok{margin-top:8px;font-size:12px;color:var(--green);display:none}
+
+  /* Sessions */
+  .sessions-list{flex:1;overflow-y:auto;padding:16px}
+  .sessions-list h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+
+  .session-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color .2s}
+  .session-card:hover,.session-card.active{border-color:var(--accent)}
+  .session-card.closed{opacity:.6}
+  .sc-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .ref-id{font-family:monospace;font-size:13px;font-weight:700;color:var(--accent)}
+  .sc-phone{font-size:12px;color:var(--muted);font-family:monospace}
+  .status-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-left:auto}
+  .status-pill::before{content:'';width:5px;height:5px;border-radius:50%}
+  .s-open{background:rgba(34,197,94,.15);color:#22c55e}.s-open::before{background:#22c55e}
+  .s-closed{background:rgba(100,116,139,.15);color:#64748b}.s-closed::before{background:#64748b}
+  .sc-issue{font-size:12px;color:var(--muted);margin-bottom:4px}
+
+  /* Right */
+  .right{display:flex;flex-direction:column;overflow:hidden}
+  .detail{flex:1;padding:24px;overflow-y:auto}
+  .detail h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px}
+
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);text-align:center}
+  .empty-icon{font-size:48px;opacity:.3;margin-bottom:12px}
+
+  /* Chat bubble */
+  .chat{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+  .bubble-wrap{display:flex;flex-direction:column}
+  .bubble-wrap.out{align-items:flex-end}
+  .bubble-wrap.in{align-items:flex-start}
+  .bubble{max-width:75%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .bubble-wrap.out .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:3px}
+  .bubble-wrap.in .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:3px}
+  .bubble-meta{font-size:10px;color:var(--muted);margin-top:3px;padding:0 4px}
+
+  /* SMS log table */
+  .log-panel{border-top:1px solid var(--border);max-height:220px;overflow-y:auto}
+  .log-header{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 20px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{padding:7px 16px;text-align:left;color:var(--muted);font-weight:600;font-size:11px;border-bottom:1px solid var(--border)}
+  td{padding:7px 16px;border-bottom:1px solid var(--border);font-family:monospace}
+  tr:hover td{background:var(--card)}
+  .dir-out{color:var(--accent)}
+  .dir-in{color:var(--green)}
+  .empty-log{text-align:center;color:var(--muted);padding:20px;font-size:13px;font-family:sans-serif}
+
+  ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<header>
+  <div style="width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px">💬</div>
+  <h1>InspireWorks SMS Support</h1>
+  <span class="badge">Plivo SMS</span>
+</header>
+
+<div class="layout">
+  <!-- LEFT -->
+  <div class="left">
+    <div class="send-panel">
+      <h2>Send Support SMS</h2>
+      <div class="form-group">
+        <label>📱 Customer Phone Number</label>
+        <input id="phone" type="tel" placeholder="+919380948201"/>
+      </div>
+      <div class="form-group">
+        <label>📝 Issue Description</label>
+        <textarea id="issue" placeholder="e.g. order not delivered, billing issue..."></textarea>
+      </div>
+      <button class="btn btn-primary" id="sendBtn" onclick="sendSMS()">📤 Send Initial SMS</button>
+      <div class="err" id="errMsg"></div>
+      <div class="ok" id="okMsg"></div>
+    </div>
+
+    <div class="sessions-list">
+      <h2>Active Sessions <span id="sessCount" style="color:var(--text)">0</span></h2>
+      <div id="sessListEl">
+        <div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">No sessions yet. Send an SMS above.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="detail" id="detailEl">
+      <div class="empty">
+        <div class="empty-icon">💬</div>
+        <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px">Select a session</div>
+        <div>Click a session to see the conversation</div>
+      </div>
+    </div>
+
+    <div class="log-panel">
+      <div class="log-header">📋 SMS Log</div>
+      <table>
+        <thead><tr><th>Time</th><th>Dir</th><th>From/To</th><th>Message</th><th>UUID</th></tr></thead>
+        <tbody id="logBody"><tr><td colspan="5" class="empty-log">No messages yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessions = {}, logs = [], selectedPhone = null;
+
+async function sendSMS() {
+  const btn   = document.getElementById('sendBtn');
+  const errEl = document.getElementById('errMsg');
+  const okEl  = document.getElementById('okMsg');
+  const phone = document.getElementById('phone').value.trim();
+  const issue = document.getElementById('issue').value.trim() || 'your recent inquiry';
+
+  errEl.style.display = 'none';
+  okEl.style.display  = 'none';
+
+  if (!phone) { showErr('Phone number is required'); return; }
+  if (!phone.startsWith('+')) { showErr('Include country code e.g. +91...'); return; }
+
+  btn.disabled = true; btn.textContent = '⏳ Sending…';
+  try {
+    const res  = await fetch('/send', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,issue})});
+    const data = await res.json();
+    if (!res.ok) { showErr(data.error || 'Failed'); return; }
+    okEl.textContent = `✅ Sent! Ref: ${data.ref_id}`;
+    okEl.style.display = 'block';
+    await refresh();
+    selectSession(phone);
+  } catch(e) { showErr(e.message); }
+  finally { btn.disabled=false; btn.textContent='📤 Send Initial SMS'; }
+}
+
+function showErr(m) { const e=document.getElementById('errMsg'); e.textContent='⚠️ '+m; e.style.display='block'; }
+
+async function refresh() {
+  try {
+    const [sRes, lRes] = await Promise.all([fetch('/sessions'), fetch('/logs')]);
+    const sData = await sRes.json();
+    const lData = await lRes.json();
+    sessions = {};
+    (sData.sessions||[]).forEach(s => sessions[s.phone] = s);
+    logs = lData.messages || [];
+    renderSessions();
+    renderLogs();
+    if (selectedPhone) renderDetail(sessions[selectedPhone]);
+  } catch(e) {}
+}
+
+function renderSessions() {
+  const list = Object.values(sessions).sort((a,b) => b.started_at > a.started_at ? 1 : -1);
+  document.getElementById('sessCount').textContent = list.length;
+  if (!list.length) {
+    document.getElementById('sessListEl').innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">No sessions yet.</div>';
+    return;
+  }
+  document.getElementById('sessListEl').innerHTML = list.map(s => `
+    <div class="session-card ${s.status} ${selectedPhone===s.phone?'active':''}" onclick="selectSession('${s.phone}')">
+      <div class="sc-header">
+        <span class="ref-id">${s.ref_id}</span>
+        <span class="status-pill s-${s.status}">${s.status}</span>
+      </div>
+      <div class="sc-phone">${s.phone}</div>
+      <div class="sc-issue" style="margin-top:4px">${s.issue}</div>
+    </div>
+  `).join('');
+}
+
+function selectSession(phone) {
+  selectedPhone = phone;
+  renderSessions();
+  renderDetail(sessions[phone]);
+}
+
+function renderDetail(s) {
+  if (!s) return;
+  const detail = document.getElementById('detailEl');
+  const history = s.history || [];
+  detail.innerHTML = `
+    <h2>Conversation — ${s.ref_id}</h2>
+    <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+      <div style="font-size:12px;color:var(--muted)">Phone <span style="color:var(--text);font-family:monospace">${s.phone}</span></div>
+      <div style="font-size:12px;color:var(--muted)">Status <span class="status-pill s-${s.status}" style="display:inline-flex">${s.status}</span></div>
+      <div style="font-size:12px;color:var(--muted)">Started <span style="color:var(--text)">${fmtTime(s.started_at)}</span></div>
+    </div>
+    <div class="chat">
+      ${history.length ? history.map(m => `
+        <div class="bubble-wrap ${m.direction}">
+          <div class="bubble">${m.body}</div>
+          <div class="bubble-meta">${m.direction === 'out' ? '📤 InspireWorks' : '📥 Customer'} · ${fmtTime(m.ts)}</div>
+        </div>
+      `).join('') : '<div style="color:var(--muted);font-size:13px">No messages yet</div>'}
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;color:var(--muted);margin-bottom:16px">
+      <div style="font-weight:600;color:var(--text);margin-bottom:8px">📋 Quick Reference</div>
+      <div>Customer replies <strong style="color:var(--text)">1</strong> → Ticket status update</div>
+      <div>Customer replies <strong style="color:var(--text)">2</strong> → Callback requested</div>
+      <div>Customer replies <strong style="color:var(--text)">3</strong> → Close request</div>
+      <div>Anything else → Invalid reply message</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:16px">
+      <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">📲 Simulate Customer Reply → sends real SMS back to phone</div>
+      <div style="display:flex;gap-8px;gap:8px">
+        <button onclick="quickReply('${s.phone}','1')" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='var(--border)'">1 — Status</button>
+        <button onclick="quickReply('${s.phone}','2')" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='var(--border)'">2 — Callback</button>
+        <button onclick="quickReply('${s.phone}','3')" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='var(--border)'">3 — Close</button>
+        <button onclick="quickReply('${s.phone}','HELP')" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--yellow);cursor:pointer;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='var(--border)'">HELP — Reopen</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="customReply_${s.phone.replace(/\+/g,'')}" placeholder="or type a custom reply…" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')quickReplyCustom('${s.phone}')"/>
+        <button onclick="quickReplyCustom('${s.phone}')" style="padding:9px 16px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:13px;font-weight:600">Send</button>
+      </div>
+      <div id="replyStatus_${s.phone.replace(/\+/g,'')}" style="font-size:12px;margin-top:8px;display:none"></div>
+    </div>
+  `;
+}
+
+function renderLogs() {
+  const tbody = document.getElementById('logBody');
+  if (!logs.length) { tbody.innerHTML='<tr><td colspan="5" class="empty-log">No messages yet</td></tr>'; return; }
+  tbody.innerHTML = [...logs].reverse().slice(0,80).map(m => `
+    <tr>
+      <td style="color:var(--muted)">${fmtTime(m.ts)}</td>
+      <td class="${m.direction==='inbound'?'dir-in':'dir-out'}">${m.direction==='inbound'?'↓ IN':'↑ OUT'}</td>
+      <td>${m.direction==='inbound'?m.from_:m.to}</td>
+      <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-family:sans-serif">${m.body}</td>
+      <td style="color:var(--muted);font-size:11px">${(m.uuid||'—').slice(0,12)}…</td>
+    </tr>
+  `).join('');
+}
+
+function fmtTime(iso) { if(!iso)return'—'; return new Date(iso).toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+async function quickReply(phone, text) {
+  const key = phone.replace(/\+/g,'');
+  const statusEl = document.getElementById('replyStatus_'+key);
+  if (statusEl) { statusEl.style.display='block'; statusEl.style.color='var(--muted)'; statusEl.textContent='⏳ Sending…'; }
+  try {
+    const body = new URLSearchParams({ From: phone, To: '+14155130515', Text: text });
+    const res = await fetch('/inbound', { method: 'POST', body });
+    if (statusEl) { statusEl.style.color='var(--green)'; statusEl.textContent=`✅ Reply "${text}" sent — SMS response fired to ${phone}`; }
+    setTimeout(refresh, 800);
+  } catch(e) {
+    if (statusEl) { statusEl.style.color='var(--red)'; statusEl.textContent='❌ Failed: '+e.message; }
+  }
+}
+
+async function quickReplyCustom(phone) {
+  const key = phone.replace(/\+/g,'');
+  const input = document.getElementById('customReply_'+key);
+  const text = input ? input.value.trim() : '';
+  if (!text) return;
+  await quickReply(phone, text);
+  if (input) input.value = '';
+}
+
+// Auto-refresh every 3s to pick up inbound replies
+setInterval(refresh, 3000);
+refresh();
+</script>
+</body>
+</html>
